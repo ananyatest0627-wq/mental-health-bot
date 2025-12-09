@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mental Health Assessment Chatbot</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 600px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 90vh;
+            max-height: 700px;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .chat-header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .chat-header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f5f5f5;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.bot {
+            display: flex;
+            align-items: flex-start;
+        }
+
+        .message.user {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            word-wrap: break-word;
+        }
+
+        .bot .message-content {
+            background: white;
+            color: #333;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .option-btn {
+            background: white;
+            border: 2px solid #667eea;
+            color: #667eea;
+            padding: 12px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            font-weight: 500;
+            text-align: left;
+        }
+
+        .option-btn:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+        }
+
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            padding: 12px 16px;
+            background: white;
+            border-radius: 18px;
+            border-bottom-left-radius: 4px;
+            width: fit-content;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .typing-indicator span {
+            height: 8px;
+            width: 8px;
+            background: #667eea;
+            border-radius: 50%;
+            display: inline-block;
+            margin: 0 2px;
+            animation: bounce 1.4s infinite ease-in-out;
+        }
+
+        .typing-indicator span:nth-child(1) {
+            animation-delay: -0.32s;
+        }
+
+        .typing-indicator span:nth-child(2) {
+            animation-delay: -0.16s;
+        }
+
+        @keyframes bounce {
+            0%, 80%, 100% {
+                transform: scale(0);
+            }
+            40% {
+                transform: scale(1);
+            }
+        }
+
+        .result-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        .result-card h3 {
+            font-size: 20px;
+            margin-bottom: 10px;
+        }
+
+        .result-card .score {
+            font-size: 36px;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+
+        .result-card p {
+            font-size: 14px;
+            line-height: 1.6;
+            opacity: 0.95;
+        }
+
+        .restart-btn {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            margin-top: 15px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .restart-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(255, 255, 255, 0.3);
+        }
+
+        .progress-bar {
+            height: 4px;
+            background: rgba(255, 255, 255, 0.3);
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: white;
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <h1>🧠 Mental Health Assistant</h1>
+            <p>Answer a few questions to assess your mental wellbeing</p>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressBar"></div>
+            </div>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+            <div class="typing-indicator" id="typingIndicator">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                question: "Hello! I'm here to help assess your mental wellbeing. This is not a medical diagnosis, but a general assessment. Shall we begin?",
+                options: ["Yes, let's start", "Tell me more first"],
+                type: "intro"
+            },
+            {
+                question: "Over the past 2 weeks, how often have you been bothered by feeling down, depressed, or hopeless?",
+                options: ["Not at all", "Several days", "More than half the days", "Nearly every day"],
+                scores: [0, 1, 2, 3]
+            },
+            {
+                question: "How often have you had little interest or pleasure in doing things?",
+                options: ["Not at all", "Several days", "More than half the days", "Nearly every day"],
+                scores: [0, 1, 2, 3]
+            },
+            {
+                question: "How would you rate your sleep quality recently?",
+                options: ["Good, sleeping well", "Slight difficulty", "Moderate problems", "Severe sleep issues"],
+                scores: [0, 1, 2, 3]
+            },
+            {
+                question: "How often do you feel anxious or on edge?",
+                options: ["Rarely or never", "Occasionally", "Often", "Almost constantly"],
+                scores: [0, 1, 2, 3]
+            },
+            {
+                question: "How is your energy level throughout the day?",
+                options: ["Good energy", "Slightly tired", "Often fatigued", "Exhausted most of the time"],
+                scores: [0, 1, 2, 3]
+            },
+            {
+                question: "How well are you able to concentrate on tasks?",
+                options: ["No problems", "Slight difficulty", "Moderate difficulty", "Severe difficulty"],
+                scores: [0, 1, 2, 3]
+            },
+            {
+                question: "How would you describe your social connections?",
+                options: ["Strong and supportive", "Adequate", "Limited", "Very isolated"],
+                scores: [0, 1, 2, 3]
+            },
+            {
+                question: "How often do you engage in activities you enjoy?",
+                options: ["Regularly", "Sometimes", "Rarely", "Almost never"],
+                scores: [0, 1, 2, 3]
+            }
+        ];
+
+        let currentQuestion = 0;
+        let totalScore = 0;
+        const chatMessages = document.getElementById('chatMessages');
+        const typingIndicator = document.getElementById('typingIndicator');
+        const progressBar = document.getElementById('progressBar');
+
+        function updateProgress() {
+            const progress = (currentQuestion / questions.length) * 100;
+            progressBar.style.width = progress + '%';
+        }
+
+        function addMessage(text, isBot = true, isHTML = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isBot ? 'bot' : 'user'}`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            
+            if (isHTML) {
+                contentDiv.innerHTML = text;
+            } else {
+                contentDiv.textContent = text;
+            }
+            
+            messageDiv.appendChild(contentDiv);
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function showTypingIndicator() {
+            typingIndicator.style.display = 'flex';
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function hideTypingIndicator() {
+            typingIndicator.style.display = 'none';
+        }
+
+        function addOptions(options, scores = null) {
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'options';
+            
+            options.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = option;
+                btn.onclick = () => handleAnswer(option, scores ? scores[index] : 0, optionsDiv);
+                optionsDiv.appendChild(btn);
+            });
+            
+            chatMessages.appendChild(optionsDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function handleAnswer(answer, score, optionsDiv) {
+            addMessage(answer, false);
+            optionsDiv.remove();
+            
+            if (currentQuestion === 0 && answer === "Tell me more first") {
+                showTypingIndicator();
+                setTimeout(() => {
+                    hideTypingIndicator();
+                    addMessage("This assessment uses evidence-based questions to evaluate your mental wellbeing. Your responses are private and not stored. It takes about 2-3 minutes. Ready to begin?");
+                    addOptions(["Yes, let's start"], null);
+                }, 1000);
+                return;
+            }
+            
+            if (currentQuestion > 0) {
+                totalScore += score;
+            }
+            
+            currentQuestion++;
+            updateProgress();
+            
+            if (currentQuestion < questions.length) {
+                showTypingIndicator();
+                setTimeout(() => {
+                    hideTypingIndicator();
+                    const q = questions[currentQuestion];
+                    addMessage(q.question);
+                    addOptions(q.options, q.scores);
+                }, 1000);
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            showTypingIndicator();
+            setTimeout(() => {
+                hideTypingIndicator();
+                addMessage("Thank you for completing the assessment. Here are your results:");
+                
+                const maxScore = 24;
+                const percentage = Math.round((totalScore / maxScore) * 100);
+                
+                let status, recommendation, color;
+                
+                if (totalScore <= 6) {
+                    status = "Good Mental Health";
+                    recommendation = "Your responses suggest you're doing well mentally. Continue maintaining healthy habits like regular exercise, good sleep, and social connections.";
+                    color = "#10b981";
+                } else if (totalScore <= 12) {
+                    status = "Mild Concerns";
+                    recommendation = "You may be experiencing some mild mental health challenges. Consider stress-management techniques, talking to friends, or consulting a mental health professional if symptoms persist.";
+                    color = "#f59e0b";
+                } else if (totalScore <= 18) {
+                    status = "Moderate Concerns";
+                    recommendation = "Your responses indicate moderate mental health concerns. It's recommended to speak with a mental health professional who can provide proper support and guidance.";
+                    color = "#f97316";
+                } else {
+                    status = "Significant Concerns";
+                    recommendation = "Your responses suggest significant mental health challenges. Please consider reaching out to a mental health professional soon. Remember, seeking help is a sign of strength.";
+                    color = "#ef4444";
+                }
+                
+                const resultHTML = `
+                    <div class="result-card" style="background: ${color};">
+                        <h3>${status}</h3>
+                        <div class="score">Score: ${totalScore}/${maxScore}</div>
+                        <p>${recommendation}</p>
+                        <button class="restart-btn" onclick="restartAssessment()">Start New Assessment</button>
+                    </div>
+                `;
+                
+                addMessage(resultHTML, true, true);
+                addMessage("Remember: This is a screening tool, not a diagnosis. For professional help, consider contacting a licensed mental health provider or crisis helpline.");
+            }, 1500);
+        }
+
+        function restartAssessment() {
+            currentQuestion = 0;
+            totalScore = 0;
+            chatMessages.innerHTML = '<div class="typing-indicator" id="typingIndicator"><span></span><span></span><span></span></div>';
+            updateProgress();
+            startChat();
+        }
+
+        function startChat() {
+            showTypingIndicator();
+            setTimeout(() => {
+                hideTypingIndicator();
+                const firstQuestion = questions[0];
+                addMessage(firstQuestion.question);
+                addOptions(firstQuestion.options);
+            }, 1000);
+        }
+
+        // Start the chat when page loads
+        window.onload = startChat;
+    </script>
+</body>
+</html>
